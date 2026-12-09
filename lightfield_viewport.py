@@ -629,6 +629,7 @@ class LOOKINGGLASS_OT_render_viewport(bpy.types.Operator):
 						self.failed_renders = 0
 						LookingGlassAddonLogger.warning("Cast to Looking Glass was turned off after repeated failures.")
 						self.addon_settings_window_manager.ShowLightfieldWindow = False
+					self.end_camera_view()
 					try: self.restoreViewportSettings()
 					except Exception: pass
 					self.modal_redraw = False
@@ -869,6 +870,38 @@ class LOOKINGGLASS_OT_render_viewport(bpy.types.Operator):
 			for offscreen in self.qs[preset]["viewOffscreen"]: offscreen.free()
 			self.qs[preset]["viewOffscreen"] = [gpu.types.GPUOffScreen(int(self.qs[preset]["view_width"]), int(self.qs[preset]["view_height"])) for view in range(0, expected)]
 			LookingGlassAddonLogger.debug("Created %i GPUOffscreens for preset %i." % (expected, preset))
+
+	# DEPTH OF FIELD
+	# NOTE: Eevee and the Workbench only draw depth of field if the 3D view is in the camera view (Blender: eevee_instance.cc:
+	#		"if (rv3d->persp == RV3D_CAMOB) camera = v3d->camera"). The cast uses the Looking Glass camera for that, so the depth of
+	#		field of the cast does not depend on what the viewport that is borrowed for the drawing is currently showing. The 3D view
+	#		is switched to the camera view of the Looking Glass camera only while the views are drawn.
+	_camera_view_backup = None
+
+	def begin_camera_view(self, context):
+		camera = self.addon_settings_scene.lookingglassCamera
+		if camera is None: return
+
+		space = self._override.space_data
+		region = self._override.region
+		region_3d = region.data if region is not None and region.data is not None else space.region_3d
+
+		# NOTE: With the camera locked to the scene, setting the camera of the 3D view would change the camera of the scene.
+		self._camera_view_backup = (space, region_3d, space.use_local_camera, space.camera, region_3d.view_perspective)
+		space.use_local_camera = True
+		space.camera = camera
+		region_3d.view_perspective = 'CAMERA'
+
+	def end_camera_view(self):
+		if self._camera_view_backup is not None:
+			space, region_3d, use_local_camera, camera, perspective = self._camera_view_backup
+			self._camera_view_backup = None
+			try:
+				region_3d.view_perspective = perspective
+				space.camera = camera
+				space.use_local_camera = use_local_camera
+			except Exception as e:
+				LookingGlassAddonLogger.debug("Could not restore the camera view settings: %s" % e)
 
 	# the GPUOffscreen of a view
 	def view_offscreen(self, preset, view):
@@ -1190,6 +1223,13 @@ class LOOKINGGLASS_OT_render_viewport(bpy.types.Operator):
 				except Exception as e:
 					LookingGlassAddonLogger.debug("Could not read the Eevee cast settings: %s" % e)
 
+				# draw through the Looking Glass camera if depth of field is needed
+				try:
+					shading = self._override.space_data.shading
+					if shading.type in ('MATERIAL', 'RENDERED') or shading.use_dof: self.begin_camera_view(context)
+				except Exception as e:
+					LookingGlassAddonLogger.debug("Could not switch to the camera view: %s" % e)
+
 				# Eevee compiles its shaders in the background (e.g., after a change of the depth of field or the materials).
 				# Until they are ready, Eevee draws without those effects (e.g., without depth of field) and the cast would show that.
 				# Therefore view 0 is drawn once, so that Eevee requests its shaders, and the refresh waits (without blocking Blender,
@@ -1211,6 +1251,7 @@ class LOOKINGGLASS_OT_render_viewport(bpy.types.Operator):
 							if self._shader_wait_start is None: self._shader_wait_start = now
 							if now - self._shader_wait_start < 30.0:
 								LookingGlassAddonLogger.debug("Waiting for Eevee to compile its shaders ...")
+								self.end_camera_view()
 								self.restoreViewportSettings()
 								return 'WAIT'
 					except Exception as e:
@@ -1303,6 +1344,7 @@ class LOOKINGGLASS_OT_render_viewport(bpy.types.Operator):
 						self.from_texture_to_numpy_array(self.view_offscreen(self.preset, view), self.lightfield_image.views[view]['view'].data[:])
 
 				# restore all viewport shading and overlay settings
+				self.end_camera_view()
 				self.restoreViewportSettings()
 
 				LookingGlassAddonLogger.debug("-----------------------------")
