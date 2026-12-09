@@ -2303,7 +2303,7 @@ def draw_shading_overlays_settings(layout, context):
 
 			# the compositor needs the Material Preview or Rendered shading and a compositing node tree
 			row_compositor = column.row(align = True)
-			row_compositor.prop(context.scene.addon_settings, "viewport_use_compositor", icon='NODE_COMPOSITING')
+			row_compositor.prop(context.scene.addon_settings, "viewport_use_compositor")
 			if context.scene.addon_settings.shadingMode not in ('MATERIAL', 'RENDERED'):
 				row_compositor.enabled = False
 			elif context.scene.addon_settings.viewport_use_compositor and getattr(context.scene, "compositing_node_group", True) is None:
