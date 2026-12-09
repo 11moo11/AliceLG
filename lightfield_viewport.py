@@ -325,6 +325,7 @@ class LOOKINGGLASS_OT_render_viewport(bpy.types.Operator):
 	skip_views = 1
 	cleared_views = set()
 	shared_offscreen = False
+	_shader_wait_start = None
 
 	# DEBUGING VARIABLES
 	start_multi_view = 0
@@ -612,7 +613,10 @@ class LOOKINGGLASS_OT_render_viewport(bpy.types.Operator):
 				# render the views
 				render_start = time.time()
 				try:
-					self.render_view(context)
+					if self.render_view(context) == 'WAIT':
+
+						# Eevee is still compiling shaders: try again with the next timer event (the pending redraw is kept)
+						return {'RUNNING_MODAL'}
 					self.failed_renders = 0
 				except Exception as e:
 
@@ -1185,6 +1189,33 @@ class LOOKINGGLASS_OT_render_viewport(bpy.types.Operator):
 						LookingGlassAddonLogger.debug("Eevee cast: %s shading, %i draws per view" % (self._override.space_data.shading.type, extra_draws + 1))
 				except Exception as e:
 					LookingGlassAddonLogger.debug("Could not read the Eevee cast settings: %s" % e)
+
+				# Eevee compiles its shaders in the background (e.g., after a change of the depth of field or the materials).
+				# Until they are ready, Eevee draws without those effects (e.g., without depth of field) and the cast would show that.
+				# Therefore view 0 is drawn once, so that Eevee requests its shaders, and the refresh waits (without blocking Blender,
+				# so that the compilation can finish) until the compilation is done.
+				if extra_draws > 0 or (context.scene.render.engine in LookingGlassAddon.eevee_engines and self._override.space_data.shading.type in ('MATERIAL', 'RENDERED')):
+					try:
+						view_matrix, projection_matrix = self.setupVirtualCameraForView(0, camera_view_matrix.copy(), camera_projection_matrix.copy())
+						with self.view_offscreen(self.preset, 0).bind():
+							self.view_offscreen(self.preset, 0).draw_view3d(
+								scene=context.scene,
+								view_layer=context.view_layer,
+								view3d=self._override.space_data,
+								region=self._override.region,
+								view_matrix=view_matrix,
+								projection_matrix=projection_matrix,
+								do_color_management = True)
+						if bpy.app.is_job_running('SHADER_COMPILATION'):
+							now = time.time()
+							if self._shader_wait_start is None: self._shader_wait_start = now
+							if now - self._shader_wait_start < 30.0:
+								LookingGlassAddonLogger.debug("Waiting for Eevee to compile its shaders ...")
+								self.restoreViewportSettings()
+								return 'WAIT'
+					except Exception as e:
+						LookingGlassAddonLogger.debug("Could not wait for the Eevee shaders: %s" % e)
+					self._shader_wait_start = None
 
 				# the composition guides of the custom viewport settings
 				try: guides = self.composition_guide_batch()
