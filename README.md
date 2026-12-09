@@ -94,6 +94,8 @@ The light field / hologram is displayed on your Looking Glass display via the Lo
    - _Automatic_ (default): The hologram is updated when something visible changes: object transforms and geometry, hiding or showing objects, and viewport shading & overlay settings (e.g., _Show Overlays_, shading mode, X-ray). Changes that do not show up in the hologram (such as changes to the add-on's own panel settings or window / workspace changes) do not trigger a redraw.
    - _Manual_: The hologram is only rendered if you click the refresh button.
 
+- **Depth of Field and Compositor** (_Custom_ viewport settings). _Depth of Field_ uses the depth of field settings of the Looking Glass camera; for this, the cast draws through that camera, independent of the camera view of your 3D viewport. _Compositor_ applies the compositor node tree of the scene to the cast (Material Preview and Rendered shading only). It runs for every view, so updates are slower.
+
 - **Composition Guides** (_Custom_ viewport settings only). Draws Center, Diagonals, Thirds, Golden Ratio and Golden Triangle A / B guides over every view, so that they appear in the plane of the Looking Glass display. The _Opacity_ slider sets how visible they are. They are only shown in the cast, not in rendered quilts.
 
 - **Patient Mode** (button next to the refresh mode, Automatic mode only). Off by default: the hologram updates while you are still moving or editing something. With _Patient Mode_ on, the update waits until your current operation has finished (e.g., you released the mouse after moving an object). This can help in heavy scenes. Animation playback always updates live.
