@@ -182,6 +182,7 @@ class ContextOverride:
 			self.__override['space_data'].shading.show_xray = bool(self.__addon_settings_scene.viewport_show_xray)
 			self.__override['space_data'].shading.xray_alpha = float(self.__addon_settings_scene.viewport_xray_alpha)
 			self.__override['space_data'].shading.use_dof = bool(int(self.__addon_settings_scene.viewport_use_dof))
+			self.__override['space_data'].shading.use_compositor = 'ALWAYS' if self.__addon_settings_scene.viewport_use_compositor else 'DISABLED'
 
 			# OVERLAY ATTRIBUTES: Guides
 			self.__override['space_data'].overlay.show_floor = bool(int(self.__addon_settings_scene.viewport_show_floor))
@@ -742,7 +743,7 @@ class LOOKINGGLASS_OT_render_viewport(bpy.types.Operator):
 
 		# otherwise the add-on's own (custom) viewport settings are used
 		return {name: str(getattr(settings, name, None)) for name in (
-			"viewportMode", "shadingMode", "viewport_show_xray", "viewport_xray_alpha", "viewport_use_dof",
+			"viewportMode", "shadingMode", "viewport_show_xray", "viewport_xray_alpha", "viewport_use_dof", "viewport_use_compositor",
 			"viewport_show_floor", "viewport_show_axes", "viewport_grid_scale", "viewport_show_extras",
 			"viewport_show_relationship_lines", "viewport_show_outline_selected", "viewport_show_bones",
 			"viewport_show_motion_paths", "viewport_show_origins", "viewport_show_origins_all",

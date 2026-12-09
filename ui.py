@@ -1313,6 +1313,13 @@ class LookingGlassAddonSettingsScene(bpy.types.PropertyGroup):
 										update = LookingGlassAddonUI.update_camera_setting,
 										)
 
+	viewport_use_compositor: bpy.props.BoolProperty(
+										name="Compositor",
+										description="If enabled, the compositor of the scene is applied to the light field (Material Preview and Rendered shading only). This can be slow, because the compositor runs for every view",
+										default = False,
+										update = LookingGlassAddonUI.update_camera_setting,
+										)
+
 	# GUIDES
 	viewport_show_floor: bpy.props.BoolProperty(
 										name="Floor",
@@ -2293,6 +2300,14 @@ def draw_shading_overlays_settings(layout, context):
 
 			row = column.row(align = True)
 			row.prop(context.scene.addon_settings, "viewport_use_dof")
+
+			# the compositor needs the Material Preview or Rendered shading and a compositing node tree
+			row_compositor = column.row(align = True)
+			row_compositor.prop(context.scene.addon_settings, "viewport_use_compositor", icon='NODE_COMPOSITING')
+			if context.scene.addon_settings.shadingMode not in ('MATERIAL', 'RENDERED'):
+				row_compositor.enabled = False
+			elif context.scene.addon_settings.viewport_use_compositor and getattr(context.scene, "compositing_node_group", True) is None:
+				column.label(text="The scene has no compositor node tree.", icon='INFO')
 
 			column.separator()
 
