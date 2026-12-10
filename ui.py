@@ -1202,8 +1202,8 @@ class LookingGlassAddonSettingsScene(bpy.types.PropertyGroup):
 	# what the render button of the Quilt Creation panel does
 	render_source: bpy.props.EnumProperty(
 									items = [('QUILT', 'Single Frame', 'Render a single quilt of the current frame'),
-											 ('HEADLESS', 'Single Frame \u2014 Headless', 'Save the file, close Blender and render a single quilt in a separate Blender process'),
 											 ('ANIMATION', 'Animation', 'Render the frame range as quilt animation'),
+											 ('HEADLESS', 'Single Frame \u2014 Headless', 'Save the file, close Blender and render a single quilt in a separate Blender process'),
 											 ('ANIMATION_HEADLESS', 'Animation \u2014 Headless', 'Save the file, close Blender and render the frame range as quilt animation in a separate Blender process')],
 									default='QUILT',
 									name="Source",
@@ -1854,14 +1854,14 @@ class LOOKINGGLASS_PT_panel_render(bpy.types.Panel):
 
 			# NOTE: Whether the settings are taken from the connected device ("render_use_device") is
 			#		decided automatically: it is on when a Looking Glass is connected, otherwise off.
+			row_source = layout.row(align = True)
+			row_source.prop(settings, "render_source", text="Source")
 			row_orientation = layout.row(align = True)
 			row_orientation.prop(settings, "render_device_type", text="Device")
 			row_preset = layout.row(align = True)
-			row_preset.prop(settings, "render_quilt_preset", text="Quilt")
+			row_preset.prop(settings, "render_quilt_preset", text="Views")
 			row_output = layout.row(align = True)
 			row_output.prop(settings, "render_output", text="Output")
-			row_source = layout.row(align = True)
-			row_source.prop(settings, "render_source", text="Source")
 			layout.separator(type='LINE', factor=2.0)
 
 			use_multiview = (context.preferences.addons[__package__].preferences.camera_mode == '1')
