@@ -1201,10 +1201,10 @@ class LookingGlassAddonSettingsScene(bpy.types.PropertyGroup):
 
 	# what the render button of the Quilt Creation panel does
 	render_source: bpy.props.EnumProperty(
-									items = [('QUILT', 'Render Quilt', 'Render a single quilt'),
-											 ('ANIMATION', 'Render Animation Quilt', 'Render the frame range as quilt animation'),
-											 ('HEADLESS', 'Render Quilt Headlessly', 'Save the file, close Blender and render a single quilt in a separate Blender process'),
-											 ('ANIMATION_HEADLESS', 'Render Animation Quilt Headlessly', 'Save the file, close Blender and render the frame range as quilt animation in a separate Blender process')],
+									items = [('QUILT', 'Single Frame', 'Render a single quilt of the current frame'),
+											 ('HEADLESS', 'Single Frame \u2014 Headless', 'Save the file, close Blender and render a single quilt in a separate Blender process'),
+											 ('ANIMATION', 'Animation', 'Render the frame range as quilt animation'),
+											 ('ANIMATION_HEADLESS', 'Animation \u2014 Headless', 'Save the file, close Blender and render the frame range as quilt animation in a separate Blender process')],
 									default='QUILT',
 									name="Source",
 									)
